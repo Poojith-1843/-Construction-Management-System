@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Division Registration Form</title>
+    <style>
+        /* General styling */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f9;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+
+        /* Form container styling */
+        form {
+            background-color: #ffffff;
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 500px;
+            border-radius: 8px;
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        form label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #555;
+        }
+
+        form input[type="text"],
+        form input[type="number"],
+        form button,
+        form input[type="submit"] {
+            width: calc(100% - 22px);
+            padding: 10px;
+            margin: 8px 0 15px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        form input[type="submit"],
+        form button {
+            background-color: #4CAF50;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            border: none;
+        }
+
+        form input[type="submit"]:hover,
+        form button:hover {
+            background-color: #45a049;
+        }
+
+        #delete-btn {
+            display: block;
+            margin: 0 auto;
+            background-color: #e74c3c;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        #delete-btn:hover {
+            background-color: #c0392b;
+        }
+
+        /* Output styling */
+        #output {
+            background-color: #ffffff;
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 500px;
+            border-radius: 8px;
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+            color: #333;
+        }
+
+        #output ul {
+            list-style-type: none;
+            padding: 0;
+        }
+
+        #output ul li {
+            padding: 8px 0;
+            font-size: 16px;
+        }
+
+        /* Division Data Display */
+        #division-data {
+            background-color: #ffffff;
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 500px;
+            border-radius: 8px;
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+            color: #333;
+        }
+
+        #division-data h2 {
+            margin-top: 0;
+            font-size: 20px;
+            color: #4CAF50;
+        }
+    </style>
+</head>
+<body>
+    <h1>Division Registration Form</h1>
+    <form id="insert-form">
+        <label for="division_no">Division Number:</label>
+        <input type="text" id="division_no" name="division_no">
+        <label for="no_workers">Number of Workers:</label>
+        <input type="text" id="no_workers" name="no_workers">
+        <input type="submit" value="Submit">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    </form>
+
+    <div id="division-data"></div>
+
+    <form action="delete">
+        <label for="division_no">Division Number:</label>
+        <input type="text" id="division" name="division_no">
+    </form>
+    <button id="delete-btn">Delete Division</button>
+
+    <h1>Construction Materials Predictor</h1>
+    <form onsubmit="event.preventDefault(); predictConstructionMaterials();">
+        <label for="land_area">Land Area (sq. meters):</label>
+        <input type="number" id="land_area" name="land_area" required>
+
+        <label for="floors">Number of Floors:</label>
+        <input type="number" id="floors" name="floors" required>
+
+        <label for="rooms">Number of Rooms:</label>
+        <input type="number" id="rooms" name="rooms" required>
+
+        <label for="design">House Design:</label>
+        <input type="text" id="design" name="design" required>
+
+        <button type="submit">Predict Materials</button>
+    </form>
+
+    <div id="output"></div>
+
+    <script>
+        document.getElementById("insert-form").addEventListener("submit", function(event) {
+            event.preventDefault();
+            const queryString = window.location.search;
+            const urlParams = new URLSearchParams(queryString);
+            const pid = urlParams.get('pid');
+
+            const division_no = document.getElementById("division_no").value;
+            const no_workers = document.getElementById("no_workers").value;
+
+            fetch('http://127.0.0.1:5000/register3', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: `pid=${encodeURIComponent(pid)}&division_no=${encodeURIComponent(division_no)}&no_workers=${encodeURIComponent(no_workers)}`
+            })
+            .then(response => {
+                if (response.ok) {
+                    alert("Division registered successfully.");
+                    document.getElementById("insert-form").reset();
+                    fetchDivisionData(pid);
+                } else {
+                    alert("Error registering division.");
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert("An error occurred while registering division.");
+            });
+        });
+
+        function fetchDivisionData(pid) {
+            fetch(`http://127.0.0.1:5000/${pid}`)
+            .then(response => response.json())
+            .then(data => {
+                const divisionDataElement = document.getElementById("division-data");
+                divisionDataElement.innerHTML = "<h2>Division Data</h2>";
+                data.division.forEach(division => {
+                    divisionDataElement.innerHTML += `<p>Division Number: ${division[1]}, Number of Workers: ${division[2]}</p>`;
+                });
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert("An error occurred while fetching division data.");
+            });
+        }
+
+        function deleteDivision(pid, division_no) {
+            fetch('http://127.0.0.1:5000/delete_division', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: `pid=${encodeURIComponent(pid)}&division_no=${encodeURIComponent(division_no)}`
+            })
+            .then(response => {
+                if (response.ok) {
+                    alert("Division deleted successfully.");
+                    fetchDivisionData(pid);
+                } else {
+                    alert("Error deleting division.");
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert("An error occurred while deleting division.");
+            });
+        }
+
+        document.getElementById("delete-btn").addEventListener("click", function(event) {
+            event.preventDefault();
+            const queryString = window.location.search;
+            const urlParams = new URLSearchParams(queryString);
+            const pid = urlParams.get('pid');
+
+            const division_no = document.getElementById("division").value;
+            deleteDivision(pid, division_no);
+        });
+
+        function predictConstructionMaterials() {
+            const land_area = document.getElementById('land_area').value;
+            const floors = document.getElementById('floors').value;
+            const rooms = document.getElementById('rooms').value;
+            const design = document.getElementById('design').value;
+
+            const url = `http://127.0.0.1:5000/${encodeURIComponent(land_area)}-${encodeURIComponent(floors)}-${encodeURIComponent(rooms)}-${encodeURIComponent(design)}`;
+
+            fetch(url, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(prediction => {
+                document.getElementById('output').innerHTML = `
+                    <p>Predicted Materials:</p>
+                    <ul>
+                        <li>Bricks: ${prediction[0]} units</li>
+                        <li>Cement: ${prediction[1]} bags</li>
+                        <li>Steel: ${prediction[2]} kg</li>
+                        <li>Wood: ${prediction[3]} cubic meters</li>
+                    </ul>
+                `;
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('output').innerHTML = "An error occurred while fetching prediction.";
+            });
+        }
+    </script>
+</body>
+</html>
